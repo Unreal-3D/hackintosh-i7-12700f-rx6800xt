@@ -1,105 +1,68 @@
-# Geekbench 7 results
+# Geekbench 7 — CPU (macOS 26.7.3)
 
 Environment:
 
 - Geekbench 7.1.0 for macOS AVX2
-- macOS 15.8.1 (Build 24H32)
-- SMBIOS `iMacPro1,1` (Acidanthera `Mac-7BA5B2D9E42DDD94`)
+- macOS 26.7.3 (Build 25G342)
+- SMBIOS `MacPro7,1` (Acidanthera `Mac-27AD2F918AE68F61`)
 - Intel Core i7-12700F, 8 cores / 20 threads, 96 GB DDR4-3200
-- GPU: AMD Radeon RX 6800 XT
+- CPUFriend 1.3.0 + CPUFriendDataProvider (iMacPro1,1 frequency vectors)
 
-## CPU
-
-Result: https://browser.geekbench.com/v7/cpu/701753 (uploaded 2026-10-23)
+Result: https://browser.geekbench.com/v7/cpu/968755 (uploaded 2026-11-26)
 
 | Metric | Score |
 |---|---|
-| Single-Core | **2219** |
-| Multi-Core | **13134** |
+| Single-Core | **2234** |
+| Multi-Core | **14233** |
 
-### Single-core workloads
-
-| Workload | Score | Throughput |
-|---|---|---|
-| File Compression | 2095 | 298.1 MB/sec |
-| Navigation | 2687 | 14.8 routes/sec |
-| HTML5 Browser | 1982 | 24.8 pages/sec |
-| PDF Viewer | 2332 | 104.7 Mpixels/sec |
-| Photo Library | 2167 | 7.42 images/sec |
-| Clang | 1991 | 10.8 Klines/sec |
-| Text Processing | 2018 | 119.1 pages/sec |
-| Asset Compression | 2406 | 53.5 MB/sec |
-| HDR | 1933 | 116.8 Mpixels/sec |
-| Photo Editor | 1879 | 34.5 images/sec |
-| Ray Tracer | 2202 | 618.5 Ksamples/sec |
-| Structure from Motion | 2838 | 51.3 Kpixels/sec |
-| Game Physics | 2205 | 89.2 FPS |
-| Video Encoder | 2324 | 84.5 FPS |
-| Audio Encoder | 2195 | 3.05 Msamples/sec |
-| Video Player | 2479 | 262.1 FPS |
-
-### Multi-core workloads
+## Single-core workloads
 
 | Workload | Score | Throughput |
 |---|---|---|
-| File Compression | 9557 | 1.33 GB/sec |
-| Photo Library | 16883 | 57.9 images/sec |
-| Clang | 20362 | 110.1 Klines/sec |
-| Text Processing | 8241 | 486.2 pages/sec |
-| Asset Compression | 25970 | 577.0 MB/sec |
-| HDR | 7351 | 444.1 Mpixels/sec |
-| Photo Editor | 5644 | 103.7 images/sec |
-| Ray Tracer | 30351 | 8.53 Msamples/sec |
+| File Compression | 2141 | 304.6 MB/sec |
+| Navigation | 2742 | 15.1 routes/sec |
+| HTML5 Browser | 1948 | 24.4 pages/sec |
+| PDF Viewer | 2361 | 106.0 Mpixels/sec |
+| Photo Library | 2182 | 7.48 images/sec |
+| Clang | 1994 | 10.8 Klines/sec |
+| Text Processing | 2078 | 122.6 pages/sec |
+| Asset Compression | 2420 | 53.8 MB/sec |
+| HDR | 1919 | 115.9 Mpixels/sec |
+| Photo Editor | 1890 | 34.7 images/sec |
+| Ray Tracer | 2234 | 627.5 Ksamples/sec |
+| Structure from Motion | 2872 | 51.9 Kpixels/sec |
+| Game Physics | 2219 | 89.7 FPS |
+| Video Encoder | 2314 | 84.2 FPS |
+| Audio Encoder | 2187 | 3.04 Msamples/sec |
+| Video Player | 2488 | 263.0 FPS |
+
+## Multi-core workloads
+
+| Workload | Score | Throughput |
+|---|---|---|
+| File Compression | 9550 | 1.33 GB/sec |
+| Photo Library | 17098 | 58.6 images/sec |
+| Clang | 20273 | 109.6 Klines/sec |
+| Text Processing | 15256 | 900.1 pages/sec |
+| Asset Compression | 25844 | 574.2 MB/sec |
+| HDR | 7479 | 451.9 Mpixels/sec |
+| Photo Editor | 5665 | 104.1 images/sec |
+| Ray Tracer | 30454 | 8.55 Msamples/sec |
+
+## Comparison
+
+| System | Single-Core | Multi-Core |
+|---|---|---|
+| macOS 26.7.3, MacPro7,1, CPUFriend | **2234** | **14233** |
+| macOS 15.8.3, iMacPro1,1 | 2207 | 12703 |
+| macOS 15.8.1, iMacPro1,1 | 2219 | 13134 |
+
+Tahoe with the CPUFriend fix matches or slightly exceeds the macOS 15 CPU results
+(single-core +0.7%, multi-core +8.4% vs 15.8.1). The 15.8.3 result is
+https://browser.geekbench.com/v7/cpu/926063; the 15.8.1 result is
+https://browser.geekbench.com/v7/cpu/701753.
 
 ## GPU
 
-Two API backends were measured on the same machine. Their scores are not directly
-comparable — Metal and OpenCL use different implementations of each workload — so they
-are listed separately.
-
-### Metal
-
-Result: https://browser.geekbench.com/v7/gpu/319027 (uploaded 2026-10-23)
-
-| Metric | Score |
-|---|---|
-| Metal | **202470** |
-
-| Workload | Score | Throughput |
-|---|---|---|
-| Background Blur | 155238 | 400.9 images/sec |
-| Face Tracking | 301716 | 374.2 images/sec |
-| Super Resolution | 385859 | 711.9 Kimages/sec |
-| Horizon Detection | 188892 | 7.28 Gpixels/sec |
-| Photo Filter | 181050 | 2.97 Kpixels/sec |
-| Video Filter | 150670 | 40.8 Gpixels/sec |
-| RAW | 274506 | 11.1 Gpixels/sec |
-| Feature Matching | 247618 | 467.4 Mpixels/sec |
-| Path Tracer | 132835 | 237.9 Mpixels/sec |
-| Particle Physics | 143981 | 25813.1 FPS |
-| Fluid Simulation | 193624 | 2853.1 FPS |
-
-### OpenCL
-
-Result: https://browser.geekbench.com/v7/gpu/319186 (uploaded 2026-10-23)
-
-OpenCL device: AMD Radeon RX 6800 XT Compute Engine — 72 compute units, 2575 MHz,
-16 GB, Apple OpenCL platform.
-
-| Metric | Score |
-|---|---|
-| OpenCL | **110274** |
-
-| Workload | Score | Throughput |
-|---|---|---|
-| Background Blur | 88029 | 227.4 images/sec |
-| Face Tracking | 106788 | 132.4 images/sec |
-| Super Resolution | 170713 | 314.9 Kimages/sec |
-| Horizon Detection | 88093 | 3.40 Gpixels/sec |
-| Photo Filter | 94093 | 1.54 Kpixels/sec |
-| Video Filter | 99510 | 27.0 Gpixels/sec |
-| RAW | 132954 | 5.37 Gpixels/sec |
-| Feature Matching | 134567 | 254.0 Mpixels/sec |
-| Path Tracer | 115717 | 207.3 Mpixels/sec |
-| Particle Physics | 96955 | 17382.1 FPS |
-| Fluid Simulation | 110362 | 1626.2 FPS |
+GPU benchmarks were not re-run on macOS 26. The macOS 15.8.1 results on the `macos15`
+branch are: Metal **202470**, OpenCL **110274** (same RX 6800 XT).

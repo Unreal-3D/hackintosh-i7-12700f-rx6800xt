@@ -1,13 +1,16 @@
-# Hackintosh EFI — i7-12700F + RX 6800 XT (iMacPro1,1)
+# Hackintosh EFI — i7-12700F + RX 6800 XT (MacPro7,1, macOS 26)
 
-OpenCore EFI backup for a desktop Hackintosh running **macOS 15.8.1 (24H32)**.
+OpenCore EFI for a desktop Hackintosh running **macOS 26.7.3 (25G342)**.
+The previous macOS 15.8.1 setup is preserved on the **`macos15` branch**.
 
-> **Before you use this:** every SMBIOS identity field in `EFI/OC/config.plist` is a
-> placeholder. Generate your own with [GenSMBIOS](https://github.com/corpnewt/GenSMBIOS)
-> and never reuse someone else's serial, MLB, or UUID.
+> **Before you use this:** every SMBIOS identity field in `EFI/OC/config.plist` and
+> `EFI/OC/config-install.plist` is a placeholder. Generate your own with
+> [GenSMBIOS](https://github.com/corpnewt/GenSMBIOS) and never reuse someone else's
+> serial, MLB, or UUID.
 
 | Field | Placeholder |
 |---|---|
+| `SystemProductName` | `MacPro7,1` |
 | `SystemSerialNumber` | `{REPLACE_SERIAL}` |
 | `MLB` | `{REPLACE_MLB}` |
 | `SystemUUID` | `DEADBEEF-DEAD-BEEF-DEAD-BEEFDEADBEEF` |
@@ -20,110 +23,237 @@ with these values, but iMessage/FaceTime/App Store will not work until you gener
 real SMBIOS set. No real serial number, MLB, UUID, or MAC address is present in this
 repository.
 
+`MacPro7,1` is intentional: macOS 26 no longer accepts `iMacPro1,1`, and MacPro7,1 is one
+of the few Tahoe-supported models with a discrete GPU. Do not switch this back to
+`iMacPro1,1` on Tahoe.
+
 ## Hardware
 
 | Component | Model |
 |---|---|
 | CPU | Intel Core i7-12700F (Alder Lake, 8 P-cores + 4 E-cores, 20 threads, **no iGPU**) |
-| GPU | AMD Radeon RX 6800 XT 16 GB (Navi 21, `1002:73BF`) — Yeston / WEIKENG NAVI21EXT D412 |
+| GPU | AMD Radeon RX 6800 XT 16 GB (Navi 21, `1002:73BF`) |
 | RAM | 96 GB DDR4-3200 |
 | Ethernet | Realtek RTL8125 (`RTL812xLucy.kext`) |
-| Wi-Fi | Intel Wi-Fi via `AirportItlwm.kext` 2.4.0 (native macOS Wi-Fi, no HeliPort) |
-| Bluetooth | Intel Bluetooth via `IntelBluetoothFirmware` + `BlueToolFixup` + `IntelBTPatcher` |
-| Audio | `AppleALC.kext`, `layout-id = 12` |
-| Bootloader | OpenCore REL-109 (1.0.9), SMBIOS `iMacPro1,1` |
+| Wi-Fi | Intel AX101 via `AirportItlwm.kext` 2.4.0 (laobamac macOS 26 build) |
+| Bluetooth | Intel `8087:0026` via `IntelBluetoothFirmware` + `BlueToolFixup` + `BTLEAdvFixup` |
+| Audio | `AppleALC.kext` + `SimpleHDA.kext`, `layout-id = 77` |
+| Bootloader | OpenCore 1.0.8 RELEASE, SMBIOS `MacPro7,1` |
 
 ## What works
 
 - Metal 3 GPU acceleration (RX 6800 XT)
-- Native Wi-Fi (AirportItlwm) and Bluetooth
-- Audio
-- USB ports (mapped with USBToolBox / UTBMap)
-- S3 sleep and wake
+- Wi-Fi (AirportItlwm, native 802.11 a/b/g/n/ac)
+- Bluetooth classic + BLE (verified with a connected phone; BLE advertising requires `-btleadv`)
+- Audio output/input (SimpleHDA + AppleALC layout 77)
+- USB ports (USBToolBox / UTBMap)
+- S3 sleep and wake (verified)
 - GPU temperature and power monitoring (`RadeonSensor` + `SMCRadeonGPU`)
-- Custom GPU fan curve via a SoftPowerPlayTable (see below)
+- Full CPU turbo (see below)
+
+## CPU power management (important)
+
+macOS 26 dropped `iMacPro1,1`, so this EFI uses `MacPro7,1`. MacPro7,1's stock power
+profile is the Xeon W-3223, and its frequency vectors clamp an Alder Lake CPU to a low
+clock (package power stuck around 20 W). The fix is:
+
+- **CPUFriend 1.3.0** + **CPUFriendDataProvider 1.0.1** generated from Apple's
+  `Mac-7BA5B2D9E42DDD94.plist` (the iMacPro1,1 profile), which restores the 12700F's
+  frequency range.
+
+Verify after boot:
+
+```bash
+sysctl machdep.xcpm.bootpst machdep.xcpm.hard_plimit_max_100mhz_ratio   # expect 49 49
+ioreg -a -rn X86PlatformPlugin | python3 -c 'import sys,plistlib,hashlib; d=plistlib.loads(sys.stdin.buffer.read()); print(hashlib.sha1(d[0]["IOPlatformPowerProfile"]["FrequencyVectors"][0]).hexdigest())'
+```
+
+The loaded `FrequencyVectors` should be the iMacPro1,1 profile
+(`cef93a2e5707ae250ed02d307bfa210195dfc806`), not MacPro7,1's
+(`5d5a966192674f5671eb4c9d7f3dca12caea59b0`). The Geekbench 7 result is in
+[`benchmarks/geekbench7.md`](benchmarks/geekbench7.md).
+
+**CpuTopologyRebuild 2.0.2** runs with `ctrsmt=full` (8 physical / 20 logical CPUs).
+If you ever add IntelHybridCores, it requires `ctrsmt=off` and must not be combined with
+this exact configuration without retesting.
 
 ## Notable configuration
 
-**Sleep is S3-only.** `hibernatemode 0`, no `sleepimage`. S3 is stable on this board;
-S4/hibernate is intentionally not configured.
+### APFS and install mode
 
-**USB wake is disabled.** With USB wake enabled, this machine woke up 1–26 seconds
-after entering sleep (`Wake from Normal Sleep ... due to XDCI/HID Activity`) because
-the 2.4G receiver, a USB 2.0 hub, and other devices kept signalling on the bus. After
-disabling USB wake, sleep stays in S3 until the power button is pressed. Keyboard and
-mouse cannot wake the machine — this is a deliberate trade for sleep stability.
+Tahoe's APFS is handled by Apple's `apfs_aligned.efi` from Acidanthera
+[OcBinaryData](https://github.com/acidanthera/OcBinaryData), loaded as a `UEFI > Drivers`
+entry with `LoadEarly=false`. `UEFI > APFS > EnableJumpstart` is **off**; do not enable
+both at once. `ScanPolicy=0`.
 
-**GPU fan curve / power table.** `PP_PhmSoftPowerPlayTable` is injected under
-`DeviceProperties` for the GPU PCI path. It disables the factory zero-RPM mode and
-lowers the fan start/stop temperatures. The full change record and the offsets used are
-in [`EFI/FAN-CURVE-PPT.txt`](EFI/FAN-CURVE-PPT.txt). This table is specific to this
-card and VBIOS build (`NAVI21EXT Gaming XT D412`, ATOMBIOS `VER020.001.000.071.000000`);
-remove the GPU `DeviceProperties` entry if you use a different card. It is a soft table,
-not a VBIOS flash, and is fully reversible.
+`EFI/OC/config-install.plist` is a separate profile for clean installs and major macOS
+upgrades:
 
-**boot-args:** `-v debug=0x100 keepsyms=1 agdpmod=pikera ctrsmt=full itlwm_he=1`
+- `EnableJumpstart=true`
+- `apfs_aligned.efi` disabled
+- `-btleadv` removed
+
+Use it only while installing/updating, then restore `config.plist` for normal boot.
+Refresh `apfs_aligned.efi` from OcBinaryData after major macOS updates, and keep the old
+file until the new one boots.
+
+### Bluetooth
+
+Load order matters:
+
+1. `BlueToolFixup.kext`
+2. `BTLEAdvFixup.kext`
+3. `IntelBluetoothFirmware.kext`
+
+`-btleadv` is **required**; without it BTLEAdvFixup does nothing and `bluetoothd` can
+crash-loop on Tahoe (LE scan status 718). The 0.9.8 build matches macOS 26.7.3 (25G342);
+other builds need their own BTLEAdvFixup build.
+
+- Do **not** install `IntelBTPatcher.kext` alongside BTLEAdvFixup — both hook the same
+  function and Lilu panics.
+- Remove `-btleadv` before any incremental macOS update (patched `bluetoothd` pages can
+  fail update validation). Re-add it after the update.
+- After changing Bluetooth kexts, do a full shutdown and cold boot, not a warm reboot.
+
+### Wi-Fi
+
+`AirportItlwm.kext` is the **laobamac macOS 26 build**. Its version string is still 2.4.0,
+but the binary is not the official OpenIntelWireless 2.4.0 release. Its `Kernel > Add`
+entry is limited to `MinKernel=25.0.0`. The macOS 15 configuration on the `macos15` branch
+uses the official 2.4.0 with a different kernel range.
+
+### Audio
+
+macOS 26 on this machine does not ship the legacy `AppleHDA.kext`; audio is provided by
+`SimpleHDA.kext` 1.0.3 together with `AppleALC.kext` 1.9.9 and `layout-id = 77`. If your
+codec differs, change/remove the `layout-id` under
+`DeviceProperties > PciRoot(0x0)/Pci(0x1f,0x3)`.
+
+### GPU fan curve
+
+The custom `PP_PhmSoftPowerPlayTable` fan curve from the macOS 15 EFI is **not** included
+here. It was card/VBIOS-specific and intentionally dropped for this build; the table and
+its change record are preserved on the `macos15` branch (`EFI/FAN-CURVE-PPT.txt`).
+Re-add it under `DeviceProperties` only for the same NAVI21 card/VBIOS.
+
+### Boot-args and security
+
+```
+agdpmod=pikera ctrsmt=full -btleadv
+```
+
+`csr-active-config = 0x0A03`, `SecureBootModel=Disabled`, `Vault=Optional`,
+`ScanPolicy=0`. Debug output is off (`AppleDebug=false`, `ApplePanic=false`,
+`Target=3`). FileVault was **off** during testing; test boot/unlock before enabling it
+(jumpstart is off and the external APFS driver is used).
 
 ## Kexts
 
-| Kext | Version | | Kext | Version |
-|---|---|---|---|---|
-| AirportItlwm | 2.4.0 | | RadeonSensor | 0.3.3 |
-| AppleALC | 1.9.9 | | RestrictEvents | 1.1.7 |
-| BlueToolFixup | 2.7.3 | | RTL812xLucy | 1.1.1 |
-| CpuTopologyRebuild | 2.0.2 | | SMCProcessor | 1.3.9 |
-| IntelBluetoothFirmware | 2.5.0 | | SMCRadeonGPU | 0.3.3 |
-| IntelBTPatcher | 2.5.0 | | SMCSuperIO | 1.3.9 |
-| Lilu | 1.7.3 | | USBToolBox | 1.2.0 |
-| NVMeFix | 1.1.4 | | UTBDefault | 1.0 |
-| VirtualSMC | 1.3.9 | | UTBMap | 1.1 |
-| WhateverGreen | 1.7.2 | | XHCI-unsupported | 0.9.2 |
-
-`UTBDefault.kext` is present but disabled in `config.plist`.
+| Kext | Version | Notes |
+|---|---|---|
+| AirportItlwm | 2.4.0 | laobamac macOS 26 build |
+| AppleALC | 1.9.9 | layout 77 with SimpleHDA |
+| BTLEAdvFixup | 0.9.8 | requires `-btleadv`, macOS 26.7.3 build |
+| BlueToolFixup | 2.7.3 | |
+| CPUFriend | 1.3.0 | |
+| CPUFriendDataProvider | 1.0.1 | iMacPro1,1 frequency vectors |
+| CpuTopologyRebuild | 2.0.2 | `ctrsmt=full` |
+| IntelBluetoothFirmware | 2.5.3 | lshbluesky fork |
+| Lilu | 1.7.3 | nightly build (latest official release is 1.7.2) |
+| NVMeFix | 1.1.4 | |
+| RTL812xLucy | 1.1.3 | |
+| RadeonSensor | 0.3.3 | |
+| RestrictEvents | 1.1.7 | |
+| SMCProcessor | 1.3.9 | |
+| SMCRadeonGPU | 0.3.3 | |
+| SMCSuperIO | 1.3.9 | |
+| SimpleHDA | 1.0.3 | Tahoe audio helper |
+| USBToolBox | 1.2.0 | |
+| UTBMap | 1.1 | user-built USB port map |
+| VirtualSMC | 1.3.9 | |
+| WhateverGreen | 1.7.2 | |
+| XHCI-unsupported | 0.9.2 | |
+| UTBDefault | 1.0 | disabled; replaced by UTBMap |
 
 ## Benchmarks
 
-Geekbench 7.1.0 for macOS AVX2, macOS 15.8.1 (24H32):
+macOS 26.7.3, i7-12700F, 96 GB DDR4-3200, CPUFriend active:
 
 | Test | Score | Result |
 |---|---|---|
-| CPU single-core | **2219** | https://browser.geekbench.com/v7/cpu/701753 |
-| CPU multi-core | **13134** | https://browser.geekbench.com/v7/cpu/701753 |
-| GPU Metal | **202470** | https://browser.geekbench.com/v7/gpu/319027 |
-| GPU OpenCL | **110274** | https://browser.geekbench.com/v7/gpu/319186 |
+| Geekbench 7 CPU single-core | **2234** | https://browser.geekbench.com/v7/cpu/968755 |
+| Geekbench 7 CPU multi-core | **14233** | https://browser.geekbench.com/v7/cpu/968755 |
 
-Per-workload scores are in [`benchmarks/geekbench7.md`](benchmarks/geekbench7.md).
+Reference points: macOS 15.8.3 `iMacPro1,1` scored SC 2207 / MC 12703
+(https://browser.geekbench.com/v7/cpu/926063); the repo's old 15.8.1 result was
+SC 2219 / MC 13134 (https://browser.geekbench.com/v7/cpu/701753). Tahoe now matches or
+slightly exceeds the macOS 15 CPU scores.
+
+GPU benchmarks (Metal 202470, OpenCL 110274) were measured on macOS 15.8.1 and have not
+been re-run on Tahoe; the full tables are on the `macos15` branch.
 
 ## Repository layout
 
 ```
 EFI/
   BOOT/BOOTx64.efi
-  OC/                 OpenCore config, ACPI, drivers, kexts, resources
-  FAN-CURVE-PPT.txt   GPU PowerPlay / fan table change record
+  OC/
+    config.plist             normal boot
+    config-install.plist     install/upgrade mode (Jumpstart on, apfs_aligned off)
+    ACPI/                    SSDT-EC, SSDT-PLUG-ALT, SSDT-RTCAWAC, SSDT-SBUS,
+                             SSDT-USB-Reset, SSDT-USBX
+    Drivers/                 HfsPlus, OpenRuntime, OpenCanopy, ResetNvramEntry,
+                             apfs_aligned
+    Kexts/                   23 kexts (see table)
+    Resources/               OpenCanopy fonts/images/labels
 benchmarks/
-  geekbench7.md       Geekbench 7 results (CPU + GPU)
+  geekbench7.md              macOS 26 CPU result + 15.x reference
 ```
+
+The `macos15` branch contains the complete macOS 15.8.1 EFI, its GPU benchmarks, and the
+`FAN-CURVE-PPT.txt` record.
 
 ## Restoring
 
-1. Mount the EFI system partition of the target disk.
-2. Copy the `EFI` folder to the root of that partition (back up the existing one first).
-3. Replace the SMBIOS placeholders in `EFI/OC/config.plist` with values generated for
-   your own hardware.
-4. Remove the GPU `DeviceProperties` entry if your graphics card is not the same model.
-5. Adjust `boot-args` (drop `-v` and `debug=0x100` for normal use).
+1. Mount the target EFI system partition and back up the existing `EFI` folder.
+2. Copy this `EFI` folder to the root of that partition.
+3. Replace the SMBIOS placeholders in both config files with values generated for
+   `MacPro7,1` (GenSMBIOS). Keep the same set in `config.plist` and
+   `config-install.plist`.
+4. If your audio codec is not the one this build was tuned for, adjust/remove the
+   `layout-id` DeviceProperties entry.
+5. Keep a bootable USB with a known-good EFI. This CPU has no iGPU, so a GPU/EFI mistake
+   leaves no fallback display.
 
-If the machine boots to a black screen after a GPU-related change, keep a bootable USB
-with a known-good EFI on hand. This CPU has no iGPU, so there is no fallback display.
+For a clean install or major upgrade, boot with `config-install.plist`, install/update,
+then restore `config.plist`. For incremental updates, remove `-btleadv` first.
+
+## Caveats after macOS updates
+
+- `AirportItlwm`, `BTLEAdvFixup` and `SimpleHDA` are tied to the macOS build they were
+  built for. A new Tahoe point release may need new builds; Wi-Fi/Bluetooth/audio are the
+  first things to check.
+- Refresh `apfs_aligned.efi` from OcBinaryData after APFS-related updates, and never
+  enable `EnableJumpstart` while the external driver is active.
+- BTLEAdvFixup is one build per macOS version; keep the `-btleadv` removal rule for
+  incremental updates.
+- Lilu here is a 1.7.3 nightly build. If you prefer a tagged release, use 1.7.2 and
+  retest CPUFriend/Bluetooth.
 
 ## Credits
 
-OpenCore, Lilu, VirtualSMC, WhateverGreen, AppleALC — [Acidanthera](https://github.com/acidanthera).
-AirportItlwm — [OpenIntelWireless](https://github.com/OpenIntelWireless/itlwm).
-USBToolBox — [USBToolBox](https://github.com/USBToolBox).
-SMCRadeonSensors / RadeonSensor — ChefKiss / Aluveitie.
-PowerPlay extraction — `upp` (sibradzic) and the write-ups by perez987.
+OpenCore, Lilu, VirtualSMC, WhateverGreen, AppleALC, CPUFriend, NVMeFix, RestrictEvents,
+BlueToolFixup — [Acidanthera](https://github.com/acidanthera).
+CpuTopologyRebuild — [b00t0x](https://github.com/b00t0x/CpuTopologyRebuild).
+IntelBluetoothFirmware (2.5.x fork) — [lshbluesky](https://github.com/lshbluesky/IntelBluetoothFirmware);
+original project — [OpenIntelWireless](https://github.com/OpenIntelWireless/IntelBluetoothFirmware).
+BTLEAdvFixup — [retropineaple/forbiddenitlwm](https://github.com/retropineaple/forbiddenitlwm).
+AirportItlwm macOS 26 build and SimpleHDA — laobamac.
+RTL812xLucy — InsanelyMac community.
+USBToolBox / UTBMap — [USBToolBox](https://github.com/USBToolBox).
+RadeonSensor / SMCRadeonGPU — ChefKiss / Aluveitie.
+`apfs_aligned.efi` / `HfsPlus.efi` — Apple, via
+[Acidanthera OcBinaryData](https://github.com/acidanthera/OcBinaryData).
 
 Third-party kexts and drivers keep their own licenses. The configuration and notes in
 this repository are provided as-is, with no warranty.

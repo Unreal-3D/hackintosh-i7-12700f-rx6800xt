@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
 	<key>BuildMachineOSBuild</key>
-	<string>24G624</string>
+	<string>24H232</string>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleExecutable</key>
@@ -17,7 +17,7 @@
 	<key>CFBundlePackageType</key>
 	<string>KEXT</string>
 	<key>CFBundleShortVersionString</key>
-	<string>1.1.1</string>
+	<string>1.1.3</string>
 	<key>CFBundleSignature</key>
 	<string>????</string>
 	<key>CFBundleSupportedPlatforms</key>
@@ -25,7 +25,7 @@
 		<string>MacOSX</string>
 	</array>
 	<key>CFBundleVersion</key>
-	<string>1.1.100</string>
+	<string>1.1.302</string>
 	<key>DTCompiler</key>
 	<string>com.apple.compilers.llvm.clang.1_0</string>
 	<key>DTPlatformBuild</key>
@@ -50,7 +50,9 @@
 			<string>com.insanelymac.RTL812xLucy</string>
 			<key>Driver Parameters</key>
 			<dict>
-				<key>enableASPM</key>
+				<key>enableAspmL0s</key>
+				<true/>
+				<key>enableAspmL1</key>
 				<true/>
 				<key>enableTSO4</key>
 				<true/>
@@ -66,11 +68,11 @@
 				<integer>130</integer>
 			</dict>
 			<key>DriverVersion</key>
-			<string>1.1.100</string>
+			<string>1.1.302</string>
 			<key>IOClass</key>
 			<string>RTL8125</string>
 			<key>IOPCIPrimaryMatch</key>
-			<string>0x812510ec 0x81251186 0x300010ec 0x812610ec 0x500010ec</string>
+			<string>0x812510ec 0x81251186 0x300010ec 0x812610ec 0x500010ec 0x816210ec</string>
 			<key>IOPCITunnelCompatible</key>
 			<false/>
 			<key>IOProbeScore</key>
