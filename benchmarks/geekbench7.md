@@ -55,20 +55,6 @@ reference; the machine is tuned for UE5/UBT build throughput, not Geekbench.
 | Photo Editor | 5665 | 104.1 images/sec |
 | Ray Tracer | 30454 | 8.55 Msamples/sec |
 
-## Comparison
-
-| System | Single-Core | Multi-Core |
-|---|---|---|
-| macOS 26.7.3, MacPro7,1, CPUFriend | **2234** | **14233** |
-| macOS 15.8.3, iMacPro1,1 | 2207 | 12703 |
-| macOS 15.8.1, iMacPro1,1 | 2219 | 13134 |
-
-Tahoe with the CPUFriend fix matches or slightly exceeds the macOS 15 CPU results
-(single-core +0.7%, multi-core +8.4% vs 15.8.1). The 15.8.3 result is
-https://browser.geekbench.com/v7/cpu/926063; the 15.8.1 result is
-https://browser.geekbench.com/v7/cpu/701753.
-
 ## GPU
 
-GPU benchmarks were not re-run on macOS 26. The macOS 15.8.1 results on the `macos15`
-branch are: Metal **202470**, OpenCL **110274** (same RX 6800 XT).
+GPU benchmarks were not re-run on macOS 26.

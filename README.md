@@ -1,7 +1,6 @@
 # Hackintosh EFI — i7-12700F + RX 6800 XT (MacPro7,1, macOS 26)
 
 OpenCore EFI for a desktop Hackintosh running **macOS 26.7.3 (25G342)**.
-The previous macOS 15.8.1 setup is preserved on the **`macos15` branch**.
 
 > **Before you use this:** every SMBIOS identity field in `EFI/OC/config.plist` and
 > `EFI/OC/config-install.plist` is a placeholder. Generate your own with
@@ -126,8 +125,7 @@ other builds need their own BTLEAdvFixup build.
 
 `AirportItlwm.kext` is the **laobamac macOS 26 build**. Its version string is still 2.4.0,
 but the binary is not the official OpenIntelWireless 2.4.0 release. Its `Kernel > Add`
-entry is limited to `MinKernel=25.0.0`. The macOS 15 configuration on the `macos15` branch
-uses the official 2.4.0 with a different kernel range.
+entry is limited to `MinKernel=25.0.0`.
 
 ### Audio
 
@@ -135,13 +133,6 @@ macOS 26 on this machine does not ship the legacy `AppleHDA.kext`; audio is prov
 `SimpleHDA.kext` 1.0.3 together with `AppleALC.kext` 1.9.9 and `layout-id = 77`. If your
 codec differs, change/remove the `layout-id` under
 `DeviceProperties > PciRoot(0x0)/Pci(0x1f,0x3)`.
-
-### GPU fan curve
-
-The custom `PP_PhmSoftPowerPlayTable` fan curve from the macOS 15 EFI is **not** included
-here. It was card/VBIOS-specific and intentionally dropped for this build; the table and
-its change record are preserved on the `macos15` branch (`EFI/FAN-CURVE-PPT.txt`).
-Re-add it under `DeviceProperties` only for the same NAVI21 card/VBIOS.
 
 ### Boot-args and security
 
@@ -186,25 +177,19 @@ inert. `csr-active-config = 0x0A03`, `SecureBootModel=Disabled`, `Vault=Optional
 
 ## Benchmarks
 
-macOS 26.7.3, i7-12700F, 96 GB DDR4-3200, CPUFriend active (before IntelHybridCores):
+macOS 26.7.3, i7-12700F, 96 GB DDR4-3200:
 
-| Test | Score | Result |
-|---|---|---|
-| Geekbench 7 CPU single-core | **2234** | https://browser.geekbench.com/v7/cpu/968755 |
-| Geekbench 7 CPU multi-core | **14233** | https://browser.geekbench.com/v7/cpu/968755 |
+| Configuration | Geekbench 7 SC | Geekbench 7 MC |
+|---|---:|---:|
+| CPUFriend, before IntelHybridCores | **2234** | **14233** |
+| Current EFI, IHC 0.3.0 mode 2 | ~1938 | ~13411 |
 
-With IntelHybridCores 0.3.0 mode 2 the Geekbench 7 result drops to about **SC 1938 /
-MC 13411** (SC −13%, MC −6%) because part of the benchmark is classified as background
-and scheduled on E-cores. The pre-IHC numbers above are kept as the CPU-frequency
-reference; the priority for this machine is UE5/UBT build throughput.
+The pre-IHC result (https://browser.geekbench.com/v7/cpu/968755) is the CPU-frequency
+reference after the CPUFriend fix. With IHC mode 2, Geekbench drops about 13% SC / 6% MC
+because part of the benchmark is classified as background and scheduled on E-cores; this
+machine is tuned for UE5/UBT build throughput, not Geekbench.
 
-Reference points: macOS 15.8.3 `iMacPro1,1` scored SC 2207 / MC 12703
-(https://browser.geekbench.com/v7/cpu/926063); the repo's old 15.8.1 result was
-SC 2219 / MC 13134 (https://browser.geekbench.com/v7/cpu/701753). Tahoe now matches or
-slightly exceeds the macOS 15 CPU scores.
-
-GPU benchmarks (Metal 202470, OpenCL 110274) were measured on macOS 15.8.1 and have not
-been re-run on Tahoe; the full tables are on the `macos15` branch.
+GPU benchmarks have not been re-run on macOS 26.
 
 ## Repository layout
 
@@ -221,11 +206,8 @@ EFI/
     Kexts/                   24 kexts (see table)
     Resources/               OpenCanopy fonts/images/labels
 benchmarks/
-  geekbench7.md              macOS 26 CPU result + 15.x reference
+  geekbench7.md              macOS 26 CPU results (pre-IHC and current IHC)
 ```
-
-The `macos15` branch contains the complete macOS 15.8.1 EFI, its GPU benchmarks, and the
-`FAN-CURVE-PPT.txt` record.
 
 ## Restoring
 
