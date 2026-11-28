@@ -5,8 +5,9 @@ Environment:
 - Geekbench 7.1.0 for macOS AVX2
 - macOS 26.7.3 (Build 25G342)
 - SMBIOS `MacPro7,1` (Acidanthera `Mac-27AD2F918AE68F61`)
-- Intel Core i7-12700F, 8 cores / 20 threads, 96 GB DDR4-3200
+- Intel Core i7-12700F, 8 cores / 20 threads (pre-IHC), 96 GB DDR4-3200
 - CPUFriend 1.3.0 + CPUFriendDataProvider (iMacPro1,1 frequency vectors)
+- **Before IntelHybridCores was enabled**
 
 Result: https://browser.geekbench.com/v7/cpu/968755 (uploaded 2026-11-26)
 
@@ -14,6 +15,11 @@ Result: https://browser.geekbench.com/v7/cpu/968755 (uploaded 2026-11-26)
 |---|---|
 | Single-Core | **2234** |
 | Multi-Core | **14233** |
+
+With the current EFI (IntelHybridCores 0.3.0, mode 2), Geekbench 7 drops to about
+**1938 single-core / 13411 multi-core** because some benchmark workers are classified as
+background and scheduled on E-cores. These pre-IHC scores are kept as the CPU-frequency
+reference; the machine is tuned for UE5/UBT build throughput, not Geekbench.
 
 ## Single-core workloads
 

@@ -73,9 +73,13 @@ The loaded `FrequencyVectors` should be the iMacPro1,1 profile
 (`5d5a966192674f5671eb4c9d7f3dca12caea59b0`). The Geekbench 7 result is in
 [`benchmarks/geekbench7.md`](benchmarks/geekbench7.md).
 
-**CpuTopologyRebuild 2.0.2** runs with `ctrsmt=full` (8 physical / 20 logical CPUs).
-If you ever add IntelHybridCores, it requires `ctrsmt=off` and must not be combined with
-this exact configuration without retesting.
+**IntelHybridCores 0.3.0** is enabled in the default `config.plist` (mode 2), so macOS
+sees **12 physical cores (8P+4E) / 20 logical**. `CpuTopologyRebuild.kext` is present but
+`Enabled=false`; the boot-arg `ctrsmt=full` is kept inert so switching back to CTR only
+requires flipping that flag. `hc_tput` is **off**; it was measured on ShaderCompileWorker
+and a 934-action SharpDemo rebuild and did not improve build times on this machine.
+IHC hooks are tied to the 26.7.3 kernel; disable it (`Enabled=false` or `-hcoff`) before
+any macOS update.
 
 ## Notable configuration
 
@@ -92,6 +96,9 @@ upgrades:
 - `EnableJumpstart=true`
 - `apfs_aligned.efi` disabled
 - `-btleadv` removed
+- `IntelHybridCores.kext` omitted (kernel-version-bound); `CpuTopologyRebuild` remains
+  enabled in this profile. Consider disabling CTR too before a major upgrade — it has no
+  kernel-version gate.
 
 Use it only while installing/updating, then restore `config.plist` for normal boot.
 Refresh `apfs_aligned.efi` from OcBinaryData after major macOS updates, and keep the old
@@ -139,10 +146,11 @@ Re-add it under `DeviceProperties` only for the same NAVI21 card/VBIOS.
 ### Boot-args and security
 
 ```
-agdpmod=pikera ctrsmt=full -btleadv
+agdpmod=pikera -btleadv ctrsmt=full
 ```
 
-`csr-active-config = 0x0A03`, `SecureBootModel=Disabled`, `Vault=Optional`,
+`ctrsmt=full` is retained for the disabled CpuTopologyRebuild entry; with CTR off it is
+inert. `csr-active-config = 0x0A03`, `SecureBootModel=Disabled`, `Vault=Optional`,
 `ScanPolicy=0`. Debug output is off (`AppleDebug=false`, `ApplePanic=false`,
 `Target=3`). FileVault was **off** during testing; test boot/unlock before enabling it
 (jumpstart is off and the external APFS driver is used).
@@ -157,8 +165,9 @@ agdpmod=pikera ctrsmt=full -btleadv
 | BlueToolFixup | 2.7.3 | |
 | CPUFriend | 1.3.0 | |
 | CPUFriendDataProvider | 1.0.1 | iMacPro1,1 frequency vectors |
-| CpuTopologyRebuild | 2.0.2 | `ctrsmt=full` |
+| CpuTopologyRebuild | 2.0.2 | disabled; `ctrsmt=full` kept inert for easy switch |
 | IntelBluetoothFirmware | 2.5.3 | lshbluesky fork |
+| IntelHybridCores | 0.3.0 | mode 2; 12C/20T; Tahoe kernel-bound, disable before updates |
 | Lilu | 1.7.3 | nightly build (latest official release is 1.7.2) |
 | NVMeFix | 1.1.4 | |
 | RTL812xLucy | 1.1.3 | |
@@ -177,12 +186,17 @@ agdpmod=pikera ctrsmt=full -btleadv
 
 ## Benchmarks
 
-macOS 26.7.3, i7-12700F, 96 GB DDR4-3200, CPUFriend active:
+macOS 26.7.3, i7-12700F, 96 GB DDR4-3200, CPUFriend active (before IntelHybridCores):
 
 | Test | Score | Result |
 |---|---|---|
 | Geekbench 7 CPU single-core | **2234** | https://browser.geekbench.com/v7/cpu/968755 |
 | Geekbench 7 CPU multi-core | **14233** | https://browser.geekbench.com/v7/cpu/968755 |
+
+With IntelHybridCores 0.3.0 mode 2 the Geekbench 7 result drops to about **SC 1938 /
+MC 13411** (SC −13%, MC −6%) because part of the benchmark is classified as background
+and scheduled on E-cores. The pre-IHC numbers above are kept as the CPU-frequency
+reference; the priority for this machine is UE5/UBT build throughput.
 
 Reference points: macOS 15.8.3 `iMacPro1,1` scored SC 2207 / MC 12703
 (https://browser.geekbench.com/v7/cpu/926063); the repo's old 15.8.1 result was
@@ -204,7 +218,7 @@ EFI/
                              SSDT-USB-Reset, SSDT-USBX
     Drivers/                 HfsPlus, OpenRuntime, OpenCanopy, ResetNvramEntry,
                              apfs_aligned
-    Kexts/                   23 kexts (see table)
+    Kexts/                   24 kexts (see table)
     Resources/               OpenCanopy fonts/images/labels
 benchmarks/
   geekbench7.md              macOS 26 CPU result + 15.x reference
@@ -245,6 +259,7 @@ then restore `config.plist`. For incremental updates, remove `-btleadv` first.
 OpenCore, Lilu, VirtualSMC, WhateverGreen, AppleALC, CPUFriend, NVMeFix, RestrictEvents,
 BlueToolFixup — [Acidanthera](https://github.com/acidanthera).
 CpuTopologyRebuild — [b00t0x](https://github.com/b00t0x/CpuTopologyRebuild).
+IntelHybridCores — [rodgod-rr](https://github.com/rodgod-rr/IntelHybridCores).
 IntelBluetoothFirmware (2.5.x fork) — [lshbluesky](https://github.com/lshbluesky/IntelBluetoothFirmware);
 original project — [OpenIntelWireless](https://github.com/OpenIntelWireless/IntelBluetoothFirmware).
 BTLEAdvFixup — [retropineaple/forbiddenitlwm](https://github.com/retropineaple/forbiddenitlwm).
