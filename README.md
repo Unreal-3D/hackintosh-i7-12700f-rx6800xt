@@ -65,6 +65,12 @@ Normal boot uses `apfs_aligned.efi` (Acidanthera OcBinaryData) with
 `IntelHybridCores` omitted. Use it only while installing/updating, then restore
 `config.plist`.
 
+### GPU fan curve
+
+`PP_PhmSoftPowerPlayTable` for the Yeston/WEIKENG NAVI21EXT D412: zero-RPM on,
+fan stop at 40°C, start at 50°C (junction), minimum PWM 25%, maximum 3000 RPM.
+This table is card/VBIOS-specific; remove it for a different Navi 21 card.
+
 ### Bluetooth
 
 Load order: `BlueToolFixup` → `BTLEAdvFixup` → `IntelBluetoothFirmware`.
