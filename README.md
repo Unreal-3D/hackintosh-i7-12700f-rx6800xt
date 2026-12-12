@@ -13,24 +13,24 @@ OpenCore EFI for a desktop Hackintosh running **macOS 26.7.3 (25G342)**.
 | Item | Value |
 |---|---|
 | macOS | 26.7.3 (25G342) |
-| Bootloader | OpenCore 1.0.8 RELEASE |
+| Bootloader | OpenCore 1.0.9 development build ([22e1d9b](https://github.com/dortania/build-repo/releases/tag/OpenCorePkg-22e1d9b)) |
 | SMBIOS | `MacPro7,1` |
 | CPU | Intel Core i7-12700F (8P + 4E, 20 threads, no iGPU) |
 | GPU | AMD Radeon RX 6800 XT 16 GB (Navi 21) |
 | RAM | 96 GB DDR4-3200 |
 | Ethernet | Realtek RTL8125 (`RTL812xLucy.kext`) |
-| Wi-Fi | Intel AX101 (`AirportItlwm.kext` 2.4.0, laobamac macOS 26 build) |
+| Wi-Fi | Intel AX101 (`ForbiddenItlwm.kext` 0.7.0-beta.4 for Tahoe) |
 | Bluetooth | Intel `8087:0026` (`IntelBluetoothFirmware` + `BlueToolFixup` + `BTLEAdvFixup`) |
 | Audio | `AppleALC.kext` + `SimpleHDA.kext`, `layout-id = 77` |
 | Boot-args | `agdpmod=pikera -btleadv ctrsmt=full` |
 
-Working: Metal 3 GPU acceleration, Wi-Fi, Bluetooth classic + BLE, audio, USB,
-S3 sleep/wake, GPU temperature monitoring, full CPU turbo.
+The previous EFI was tested with Metal 3 GPU acceleration, Wi-Fi, Bluetooth classic + BLE,
+audio, USB, S3 sleep/wake, GPU temperature monitoring, and full CPU turbo.
 
 ## CPU power management
 
 macOS 26 dropped `iMacPro1,1`; this EFI uses `MacPro7,1`, whose stock Xeon W-3223
-frequency vectors clamp the 12700F. **CPUFriend 1.3.0** + **CPUFriendDataProvider 1.0.1**
+frequency vectors clamp the 12700F. **CPUFriend 1.3.1** + **CPUFriendDataProvider 1.0.1**
 inject the iMacPro1,1 profile (`Mac-7BA5B2D9E42DDD94.plist`) and restore the frequency
 range.
 
@@ -48,8 +48,8 @@ The loaded `FrequencyVectors` should hash to
 ioreg -a -rn X86PlatformPlugin | python3 -c 'import sys,plistlib,hashlib; d=plistlib.loads(sys.stdin.buffer.read()); print(hashlib.sha1(d[0]["IOPlatformPowerProfile"]["FrequencyVectors"][0]).hexdigest())'
 ```
 
-**IntelHybridCores 0.3.0** is enabled in mode 2, so macOS reports 12 physical cores
-(8P+4E) / 20 logical. `CpuTopologyRebuild.kext` is present but disabled; `ctrsmt=full`
+**IntelHybridCores 0.4.2** uses mode 2 with the 12700F’s 8 P-cores and 4 E-cores
+(20 logical CPUs). `CpuTopologyRebuild.kext` is present but disabled; `ctrsmt=full`
 is kept inert for easy switching. Disable IHC before any macOS update — it is tied to
 the 26.7.3 kernel.
 
@@ -73,7 +73,7 @@ This table is card/VBIOS-specific; remove it for a different Navi 21 card.
 
 ### Bluetooth
 
-Load order: `BlueToolFixup` → `BTLEAdvFixup` → `IntelBluetoothFirmware`.
+Load `IntelBluetoothFirmware`, then `BlueToolFixup`, `BTLEAdvFixup`, and `ForbiddenItlwm`.
 
 - `-btleadv` is required; without it `bluetoothd` can crash-loop on Tahoe (LE scan 718).
 - Do **not** install `IntelBTPatcher.kext` alongside BTLEAdvFixup — Lilu panics.
@@ -82,8 +82,10 @@ Load order: `BlueToolFixup` → `BTLEAdvFixup` → `IntelBluetoothFirmware`.
 
 ### Wi-Fi and audio
 
-`AirportItlwm.kext` is the laobamac macOS 26 build; the version string is 2.4.0 but it is
-not the official OpenIntelWireless binary. Its entry is limited to `MinKernel=25.0.0`.
+`ForbiddenItlwm.kext` comes from the 0.7.0-beta.4 Tahoe release. The bundle reports
+0.7.0 and loads on Darwin 25 only (`MinKernel=25.0.0`, `MaxKernel=25.99.99`).
+For AirDrop, use the normal profile with `-btleadv` and join a Wi-Fi network.
+[Upstream installation notes](https://github.com/retropineaple/ForbiddenItlwm/blob/v0.7.0-beta.4/docs/INSTALL.md)
 
 macOS 26 lacks the legacy `AppleHDA.kext`; audio uses `SimpleHDA.kext` 1.0.3 +
 `AppleALC.kext` 1.9.9 with `layout-id = 77`. Adjust or remove the `layout-id` under
@@ -104,24 +106,23 @@ test boot/unlock before enabling it.
 
 | Kext | Version | Notes |
 |---|---|---|
-| AirportItlwm | 2.4.0 | laobamac macOS 26 build |
 | AppleALC | 1.9.9 | layout 77 |
-| BTLEAdvFixup | 0.9.8 | requires `-btleadv` |
+| BTLEAdvFixup | 0.9.13 | Tahoe build, requires `-btleadv` |
 | BlueToolFixup | 2.7.3 | |
-| CPUFriend | 1.3.0 | |
+| CPUFriend | 1.3.1 | Dortania build 30c7733 |
 | CPUFriendDataProvider | 1.0.1 | iMacPro1,1 vectors |
 | CpuTopologyRebuild | 2.0.2 | disabled |
-| IntelBluetoothFirmware | 2.5.3 | lshbluesky fork |
-| IntelHybridCores | 0.3.0 | mode 2; 12C/20T |
+| ForbiddenItlwm | 0.7.0-beta.4 | Tahoe build |
+| IntelBluetoothFirmware | 2.5.4 | lshbluesky fork |
+| IntelHybridCores | 0.4.2 | mode 2, build 25G342 |
 | Lilu | 1.7.3 | nightly |
 | NVMeFix | 1.1.4 | |
 | RTL812xLucy | 1.1.3 | |
-| RadeonSensor | 0.3.3 | GPU sensor backend |
 | RestrictEvents | 1.1.7 | |
 | SMCProcessor | 1.3.9 | |
-| SMCRadeonGPU | 0.3.3 | GPU temp to SMC |
+| SMCRadeonSensors | 2.4.0 | GPU temperature via VirtualSMC |
 | SMCSuperIO | 1.3.9 | |
-| SimpleHDA | 1.0.3 | Tahoe audio |
+| SimpleHDA | 1.0.3 | Tahoe stable release |
 | USBToolBox | 1.2.0 | |
 | UTBMap | 1.1 | USB port map |
 | VirtualSMC | 1.3.9 | |
@@ -131,7 +132,7 @@ test boot/unlock before enabling it.
 
 ## Benchmarks
 
-Geekbench 7.1.0, macOS 26.7.3, current EFI (IHC 0.3.0 mode 2):
+Geekbench 7.1.0 results from macOS 26.7.3 with IntelHybridCores 0.3.0 in mode 2.
 
 | Test | Score | Result |
 |---|---:|---|
@@ -154,8 +155,8 @@ For a clean install or major upgrade, boot with `config-install.plist`, then res
 
 ## Caveats
 
-- `AirportItlwm`, `BTLEAdvFixup`, `SimpleHDA` and `IntelHybridCores` are tied to this
-  macOS build. Check Wi-Fi/Bluetooth/audio and `debug.hc_stat` after an update.
+- Check macOS build compatibility for `ForbiddenItlwm`, `BTLEAdvFixup`, `SimpleHDA`
+  and `IntelHybridCores`. Verify Wi-Fi, Bluetooth, audio and `debug.hc_stat` after an update.
 - Refresh `apfs_aligned.efi` after APFS-related updates; never enable `EnableJumpstart`
   while the external driver is active.
 - Lilu is a 1.7.3 nightly; to use 1.7.2, retest CPUFriend and Bluetooth.
@@ -165,13 +166,13 @@ For a clean install or major upgrade, boot with `config-install.plist`, then res
 OpenCore, Lilu, VirtualSMC, WhateverGreen, AppleALC, CPUFriend, NVMeFix, RestrictEvents,
 BlueToolFixup — [Acidanthera](https://github.com/acidanthera).
 CpuTopologyRebuild — [b00t0x](https://github.com/b00t0x/CpuTopologyRebuild).
-IntelHybridCores — [rodgod-rr](https://github.com/rodgod-rr/IntelHybridCores).
+IntelHybridCores — [rodgod-rr/IntelHybridCores 0.4.2 build for 25G342](https://github.com/rodgod-rr/IntelHybridCores/commit/42a6ab1c97).
 IntelBluetoothFirmware (2.5.x fork) — [lshbluesky](https://github.com/lshbluesky/IntelBluetoothFirmware).
-BTLEAdvFixup — [retropineaple/forbiddenitlwm](https://github.com/retropineaple/forbiddenitlwm).
-AirportItlwm macOS 26 build and SimpleHDA — laobamac.
+ForbiddenItlwm and BTLEAdvFixup — [retropineaple/ForbiddenItlwm 0.7.0-beta.4](https://github.com/retropineaple/ForbiddenItlwm/releases/tag/v0.7.0-beta.4).
+SimpleHDA — laobamac.
 RTL812xLucy — InsanelyMac community.
 USBToolBox / UTBMap — [USBToolBox](https://github.com/USBToolBox).
-RadeonSensor / SMCRadeonGPU — ChefKiss / Aluveitie.
+SMCRadeonSensors — [ChefKiss 2.4.0](https://github.com/ChefKissInc/SMCRadeonSensors/releases/tag/2.4.0).
 `apfs_aligned.efi` / `HfsPlus.efi` — Apple, via
 [Acidanthera OcBinaryData](https://github.com/acidanthera/OcBinaryData).
 

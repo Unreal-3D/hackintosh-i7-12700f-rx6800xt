@@ -2,4 +2,4 @@
 *.log
 opencore-*.txt
 *.swp
-config.plist.bak-*
+config*.plist.bak-*
