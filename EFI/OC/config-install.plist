@@ -999,6 +999,9 @@
 			<string>{REPLACE_SERIAL}</string>
 			<key>SystemUUID</key>
 			<string>DEADBEEF-DEAD-BEEF-DEAD-BEEFDEADBEEF</string>
+			<key>DeviceColors</key>
+			<data>
+			</data>
 		</dict>
 		<key>UpdateDataHub</key>
 		<true/>
